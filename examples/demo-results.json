@@ -1,0 +1,350 @@
+[
+  {
+    "mode": "clean_undo",
+    "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+    "original": [
+      [
+        "00123",
+        "Original task",
+        "2026-12-19",
+        "low"
+      ]
+    ],
+    "outcomes": [
+      {
+        "line": 2,
+        "raw": [
+          "00123",
+          "Updated task",
+          "2026-12-20",
+          ""
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 3,
+        "raw": [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 4,
+        "raw": [
+          "00789",
+          "Ambiguous date",
+          "03/04/2026",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "ambiguous_date"
+        ]
+      },
+      {
+        "line": 5,
+        "raw": [
+          "00999",
+          "First duplicate",
+          "2026-12-22",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      },
+      {
+        "line": 6,
+        "raw": [
+          "00999",
+          "Second duplicate",
+          "2026-12-23",
+          "high"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      }
+    ],
+    "apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "applied",
+      "writes": 2,
+      "quarantined": 3
+    },
+    "repeat_apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "already_applied",
+      "writes": 0
+    },
+    "before_undo": [
+      [
+        "00123",
+        "Updated task",
+        "2026-12-20",
+        ""
+      ],
+      [
+        "00456",
+        "New task",
+        "2026-12-21",
+        "high"
+      ]
+    ],
+    "undo": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "undone",
+      "writes": 2
+    },
+    "final": [
+      [
+        "00123",
+        "Original task",
+        "2026-12-19",
+        "low"
+      ]
+    ]
+  },
+  {
+    "mode": "guarded_conflict",
+    "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+    "original": [
+      [
+        "00123",
+        "Original task",
+        "2026-12-19",
+        "low"
+      ]
+    ],
+    "outcomes": [
+      {
+        "line": 2,
+        "raw": [
+          "00123",
+          "Updated task",
+          "2026-12-20",
+          ""
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 3,
+        "raw": [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 4,
+        "raw": [
+          "00789",
+          "Ambiguous date",
+          "03/04/2026",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "ambiguous_date"
+        ]
+      },
+      {
+        "line": 5,
+        "raw": [
+          "00999",
+          "First duplicate",
+          "2026-12-22",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      },
+      {
+        "line": 6,
+        "raw": [
+          "00999",
+          "Second duplicate",
+          "2026-12-23",
+          "high"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      }
+    ],
+    "apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "applied",
+      "writes": 2,
+      "quarantined": 3
+    },
+    "repeat_apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "already_applied",
+      "writes": 0
+    },
+    "before_undo": [
+      [
+        "00123",
+        "Independent edit",
+        "2026-12-20",
+        ""
+      ],
+      [
+        "00456",
+        "New task",
+        "2026-12-21",
+        "high"
+      ]
+    ],
+    "undo": {
+      "status": "blocked",
+      "reason": "undo_conflict"
+    },
+    "final": [
+      [
+        "00123",
+        "Independent edit",
+        "2026-12-20",
+        ""
+      ],
+      [
+        "00456",
+        "New task",
+        "2026-12-21",
+        "high"
+      ]
+    ]
+  },
+  {
+    "mode": "replay_old_values",
+    "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+    "original": [
+      [
+        "00123",
+        "Original task",
+        "2026-12-19",
+        "low"
+      ]
+    ],
+    "outcomes": [
+      {
+        "line": 2,
+        "raw": [
+          "00123",
+          "Updated task",
+          "2026-12-20",
+          ""
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 3,
+        "raw": [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ],
+        "outcome": "accepted",
+        "errors": []
+      },
+      {
+        "line": 4,
+        "raw": [
+          "00789",
+          "Ambiguous date",
+          "03/04/2026",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "ambiguous_date"
+        ]
+      },
+      {
+        "line": 5,
+        "raw": [
+          "00999",
+          "First duplicate",
+          "2026-12-22",
+          "low"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      },
+      {
+        "line": 6,
+        "raw": [
+          "00999",
+          "Second duplicate",
+          "2026-12-23",
+          "high"
+        ],
+        "outcome": "quarantined",
+        "errors": [
+          "duplicate_id"
+        ]
+      }
+    ],
+    "apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "applied",
+      "writes": 2,
+      "quarantined": 3
+    },
+    "repeat_apply": {
+      "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+      "status": "already_applied",
+      "writes": 0
+    },
+    "before_undo": [
+      [
+        "00123",
+        "Independent edit",
+        "2026-12-20",
+        ""
+      ],
+      [
+        "00456",
+        "New task",
+        "2026-12-21",
+        "high"
+      ]
+    ],
+    "undo": {
+      "status": "old_values_replayed"
+    },
+    "final": [
+      [
+        "00123",
+        "Original task",
+        "2026-12-19",
+        "low"
+      ],
+      [
+        "00456",
+        "New task",
+        "2026-12-21",
+        "high"
+      ]
+    ]
+  }
+]

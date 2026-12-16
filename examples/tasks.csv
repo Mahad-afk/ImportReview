@@ -1,0 +1,6 @@
+id,title,due_date,priority
+00123,Updated task,2026-12-20,
+00456,New task,2026-12-21,high
+00789,Ambiguous date,03/04/2026,low
+00999,First duplicate,2026-12-22,low
+00999,Second duplicate,2026-12-23,high
