@@ -1,0 +1,255 @@
+{
+  "duplicate_order": [
+    {
+      "reversed": false,
+      "duplicate_titles": [
+        "First duplicate",
+        "Second duplicate"
+      ],
+      "quarantined_duplicates": 2,
+      "writes": 2,
+      "final": [
+        [
+          "00123",
+          "Updated task",
+          "2026-12-20",
+          ""
+        ],
+        [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ],
+        [
+          "00999",
+          "Keep existing",
+          "2026-01-01",
+          "low"
+        ]
+      ]
+    },
+    {
+      "reversed": true,
+      "duplicate_titles": [
+        "Second duplicate",
+        "First duplicate"
+      ],
+      "quarantined_duplicates": 2,
+      "writes": 2,
+      "final": [
+        [
+          "00123",
+          "Updated task",
+          "2026-12-20",
+          ""
+        ],
+        [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ],
+        [
+          "00999",
+          "Keep existing",
+          "2026-01-01",
+          "low"
+        ]
+      ]
+    }
+  ],
+  "undo_comparison": [
+    {
+      "manual_comparator": false,
+      "intervening_edit": false,
+      "result": {
+        "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+        "status": "undone",
+        "writes": 2
+      },
+      "diagnosis": {
+        "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+        "state": "applied",
+        "action": "undo",
+        "checked_rows": 2,
+        "conflicts": [],
+        "ready_at_snapshot": true
+      },
+      "final": [
+        [
+          "00123",
+          "Original task",
+          "2026-12-19",
+          "low"
+        ]
+      ],
+      "batch_state": "undone"
+    },
+    {
+      "manual_comparator": false,
+      "intervening_edit": true,
+      "result": {
+        "status": "blocked",
+        "writes": 0
+      },
+      "diagnosis": {
+        "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+        "state": "applied",
+        "action": "undo",
+        "checked_rows": 2,
+        "conflicts": [
+          {
+            "id": "00123",
+            "line_start": 2,
+            "line_end": 2,
+            "operation": "update",
+            "kind": "values_changed",
+            "changed_fields": [
+              "title"
+            ],
+            "expected": {
+              "row": [
+                "00123",
+                "Updated task",
+                "2026-12-20",
+                ""
+              ],
+              "version": 2
+            },
+            "current": {
+              "row": [
+                "00123",
+                "Independent edit",
+                "2026-12-20",
+                ""
+              ],
+              "version": 3
+            }
+          }
+        ],
+        "ready_at_snapshot": false
+      },
+      "final": [
+        [
+          "00123",
+          "Independent edit",
+          "2026-12-20",
+          ""
+        ],
+        [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ]
+      ],
+      "batch_state": "applied"
+    },
+    {
+      "manual_comparator": true,
+      "intervening_edit": false,
+      "result": {
+        "status": "undone",
+        "checks": [
+          [
+            "00123",
+            true
+          ],
+          [
+            "00456",
+            true
+          ]
+        ],
+        "writes": 2
+      },
+      "diagnosis": {
+        "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+        "state": "applied",
+        "action": "undo",
+        "checked_rows": 2,
+        "conflicts": [],
+        "ready_at_snapshot": true
+      },
+      "final": [
+        [
+          "00123",
+          "Original task",
+          "2026-12-19",
+          "low"
+        ]
+      ],
+      "batch_state": "applied"
+    },
+    {
+      "manual_comparator": true,
+      "intervening_edit": true,
+      "result": {
+        "status": "blocked",
+        "checks": [
+          [
+            "00123",
+            false
+          ],
+          [
+            "00456",
+            true
+          ]
+        ],
+        "writes": 0
+      },
+      "diagnosis": {
+        "batch_id": "aa24bba1538bb34a66d9ab2cf77f52f3101c4af8cbb22c53b18ab8eb02256945",
+        "state": "applied",
+        "action": "undo",
+        "checked_rows": 2,
+        "conflicts": [
+          {
+            "id": "00123",
+            "line_start": 2,
+            "line_end": 2,
+            "operation": "update",
+            "kind": "values_changed",
+            "changed_fields": [
+              "title"
+            ],
+            "expected": {
+              "row": [
+                "00123",
+                "Updated task",
+                "2026-12-20",
+                ""
+              ],
+              "version": 2
+            },
+            "current": {
+              "row": [
+                "00123",
+                "Independent edit",
+                "2026-12-20",
+                ""
+              ],
+              "version": 3
+            }
+          }
+        ],
+        "ready_at_snapshot": false
+      },
+      "final": [
+        [
+          "00123",
+          "Independent edit",
+          "2026-12-20",
+          ""
+        ],
+        [
+          "00456",
+          "New task",
+          "2026-12-21",
+          "high"
+        ]
+      ],
+      "batch_state": "applied"
+    }
+  ]
+}
