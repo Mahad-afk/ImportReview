@@ -62,3 +62,32 @@ Local Python 3.13.5 / SQLite 3.46.1: all 26 tests passed, including six new regr
 The guarded undo and the careful scripted manual comparator use the same pre/post snapshots and revision evidence. Both restore the original business records when no conflict exists and both refuse the entire undo when an independent edit exists. The manual comparator only restores business values, not batch audit state; ImportReview also records the undo in its receipt. No timing or human usability advantage is established. Safe refusal is not successful recovery. The earlier naive old-value replay remains a separate weaker baseline.
 
 The evening publication run created the public repository and revalidated the saved source on Python 3.12.16 / SQLite 3.55.0: 26 tests, compilation, demo and evaluation passed; both generated JSON outputs matched the saved results. GitHub Actions verification is tracked on the initial import PR. Next: versioned re-preview with a retained approval history and an exportable review interface.
+
+## Versioned review and offline receipt export — December 17
+
+If an accepted record changes after preview, inspect the conflict, then explicitly create a new review of the exact same source bytes and date policy:
+
+```sh
+python importreview.py --db review.db conflicts BATCH_ID
+python importreview.py --db review.db repreview BATCH_ID
+python importreview.py --db review.db export NEW_BATCH_ID > receipt.json
+python importreview.py --db review.db export NEW_BATCH_ID --format html > receipt.html
+python importreview.py --db review.db apply NEW_BATCH_ID --approve NEW_APPROVAL_HASH
+````
+
+The old receipt and its hash survive unchanged for audit; the old plan cannot be applied, and its hash cannot approve the child plan. Repeating re-preview on a parent returns its existing child; if that child becomes stale, re-preview the child explicitly. An unchanged or already-applied plan cannot be refreshed. A changed date policy or source file remains a separate initial batch. `show` returns the original stored receipt; `export` shows the effective state and complete parent-child history, including source SHA-256, before/proposed values, outcomes, timestamps, and applied revisions. Repeated export of unchanged state yields identical output. Open the escaped, offline HTML file in a browser to review it; it is read-only and is not a hosted web app. JSON and HTML contain private business data; never publish real receipts. No automatic conflict override is provided. The additive migration occurs transactionally on first re-preview and includes a database trigger preventing older CLI code from committing a superseded plan. Keep a local backup before upgrading; do not remove the migration tables or triggers. History retains source copies; use a trusted local database and account for retention/storage.
+
+### Container and smoke test
+
+```sh
+python scripts/container_smoke.py
+docker build -t importreview:local .
+docker run --rm -i --read-only --network none --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --tmpfs /tmp:rw,nosuid,nodev,uid=10001,gid=10001,mode=0700 \
+  --entrypoint python importreview:local - --container < scripts/container_smoke.py
+````
+
+The CLI runtime uses UID/GID 10001. For persistent use mount an operator-owned writable directory at /data with permissions for UID 10001, and pass `--db /data/review.db init` or other CLI actions. Mount only intended data; offline mode needs no network. Back up the database using SQLite's backup API (or copy the closed database with no concurrent connections); restore to a separate path and validate it before using it. The multi-stage image has no third-party Python packages; its base tag is mutable, so a rebuild is not guaranteed byte-identical. CI tests both Python versions and builds, runs and critically scans the image; a critical-only scan is not an all-vulnerability assurance. No GHCR publication or public hosting is claimed.
+
+December 17 local validation: Python 3.13.5, 32 unittest cases (six new history regressions), CLI lifecycle smoke, unchanged demo/evaluation outputs, compilation and workflow YAML parsing passed. Container execution and remote CI were not yet observed at this commit. December 16 baseline main CI: https://github.com/Mahad-afk/ImportReview/actions/runs/49883526068.
