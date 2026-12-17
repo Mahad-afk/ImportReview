@@ -222,13 +222,105 @@ def preview(conn, raw, order='auto'):
 
 
 
+def linked_batch(conn, batch_id, *, parent=False):
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='review_links'").fetchone():
+        return None
+    source, target = ('child', 'parent') if parent else ('parent', 'child')
+    row = conn.execute(f'SELECT {target} FROM review_links WHERE {source}=?', (batch_id,)).fetchone()
+    return row[0] if row else None
+
+
+def repreview(conn, batch_id):
+    """Explicitly supersede a stale, unapplied plan, retaining its receipt."""
+    with write_transaction(conn):
+        previous = load_batch(conn, batch_id)
+        child = linked_batch(conn, batch_id)
+        if child:
+            return load_batch(conn, child)
+        if previous['state'] != 'previewed':
+            raise ReviewError('batch_not_previewed')
+        raw, order = conn.execute('SELECT raw_source,date_order FROM batches WHERE batch_id=?',
+                                  (batch_id,)).fetchone()
+        rows = parse(raw, order)
+        for entry in rows:
+            if entry['proposed'] is not None:
+                entry['before'] = snapshot(conn, entry['proposed'][0])
+                entry['operation'] = ('insert' if entry['before']['row'] is None else
+                                      'unchanged' if entry['before']['row'] == entry['proposed'] else 'update')
+        plan = canonical(rows)
+        if plan == canonical(previous['rows']):
+            raise ReviewError('preview_not_stale')
+        child = sha(('importreview-revision-v1\0' + batch_id + '\0' + plan).encode('utf-8'))
+        approval = sha((child + '\0' + plan).encode('utf-8'))
+        # Additive schema: existing v1 files are migrated only on explicit re-preview.
+        conn.execute('CREATE TABLE IF NOT EXISTS review_links (parent TEXT PRIMARY KEY NOT NULL, '
+                     'child TEXT UNIQUE NOT NULL)')
+        # Even the old CLI cannot commit a superseded plan: its final state update aborts.
+        conn.execute("CREATE TRIGGER IF NOT EXISTS superseded_apply BEFORE UPDATE OF state ON batches "
+                     "WHEN NEW.state='applied' AND EXISTS(SELECT 1 FROM review_links WHERE parent=OLD.batch_id) "
+                     "BEGIN SELECT RAISE(ABORT, 'superseded_preview'); END")
+        conn.execute('INSERT INTO batches(batch_id,raw_source,date_order,state,plan,approval) '
+                     'VALUES(?,?,?,?,?,?)', (child, raw, order, 'previewed', plan, approval))
+        conn.execute('INSERT INTO review_links VALUES(?,?)', (batch_id, child))
+        return load_batch(conn, child)
+
+
+def export_review(conn, batch_id):
+    """Consistent, deterministic receipt history; never updates records."""
+    conn.execute('BEGIN')
+    try:
+        load_batch(conn, batch_id)
+        root = batch_id
+        while (parent := linked_batch(conn, root, parent=True)) is not None:
+            root = parent
+        history = []
+        current = root
+        while current is not None:
+            receipt = load_batch(conn, current)
+            child = linked_batch(conn, current)
+            raw = conn.execute('SELECT raw_source FROM batches WHERE batch_id=?', (current,)).fetchone()[0]
+            receipt.update(source_sha256=sha(raw), superseded_by=child,
+                           effective_state='superseded' if child else receipt['state'])
+            history.append(receipt)
+            current = child
+        return {'format': 'importreview-history-v1', 'root_batch_id': root, 'history': history}
+    finally:
+        conn.rollback()
+
+
+def review_html(report):
+    """Offline, read-only HTML; imported cells are escaped, never executable."""
+    from html import escape
+    def cell(value):
+        return '<td>' + escape(str(value)) + '</td>'
+    parts = ['<!doctype html><html lang="en"><meta charset="utf-8">',
+             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">',
+             '<title>ImportReview receipt</title><style>body{font:16px system-ui;margin:2rem;max-width:90rem}'
+             'table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:.5rem;'
+             'text-align:left;overflow-wrap:anywhere}code{overflow-wrap:anywhere}td{white-space:pre-wrap}</style>',
+             '<h1>ImportReview receipt history</h1><p>Private local snapshot. Recheck conflicts before writing.</p>']
+    for receipt in report['history']:
+        parts += ['<h2>' + escape(receipt['effective_state']) + '</h2>',
+                  '<p>Batch <code>' + escape(receipt['batch_id']) + '</code></p>',
+                  '<p>Approval <code>' + escape(receipt['approval']) + '</code></p>',
+                  '<table><thead><tr><th>Source lines</th><th>Raw cells</th><th>Outcome</th>'
+                  '<th>Before</th><th>Proposed</th><th>Errors</th></tr></thead><tbody>']
+        for row in receipt['rows']:
+            values = (f"{row['line_start']}-{row['line_end']}", canonical(row['raw']),
+                      row.get('operation', row['outcome']), canonical(row.get('before')),
+                      canonical(row['proposed']), ', '.join(row['errors']))
+            parts.append('<tr>' + ''.join(cell(v) for v in values) + '</tr>')
+        parts.append('</tbody></table>')
+    return '\n'.join(parts) + '\n</html>'
+
+
 def inspect_conflicts(conn, batch_id):
     """Read a consistent snapshot, without reserving a writer or changing the receipt."""
     conn.execute('BEGIN')
     try:
         batch = load_batch(conn, batch_id)
         state = batch['state']
-        if state == 'previewed':
+        if state == 'previewed' and not linked_batch(conn, batch_id):
             action = 'apply'
             candidates = [(r, r['before']) for r in batch['rows']
                           if r['proposed'] is not None]
@@ -276,6 +368,8 @@ def upsert(conn, row):
 def apply(conn, batch_id, approval):
     with write_transaction(conn):
         batch = load_batch(conn, batch_id)
+        if linked_batch(conn, batch_id):
+            raise ReviewError('superseded_preview')
         if approval != batch['approval']:
             raise ReviewError('approval_mismatch')
         if batch['state'] == 'applied':
@@ -336,9 +430,11 @@ def main(argv=None):
     p = sub.add_parser('preview')
     p.add_argument('csv', type=Path)
     p.add_argument('--date-order', choices=ORDERS, default='auto')
-    for action in ('show', 'apply', 'undo', 'conflicts'):
+    for action in ('show', 'apply', 'undo', 'conflicts', 'repreview', 'export'):
         p = sub.add_parser(action)
         p.add_argument('batch_id')
+        if action == 'export':
+            p.add_argument('--format', choices=('json', 'html'), default='json')
         if action == 'apply':
             p.add_argument('--approve', required=True, help='approval hash from reviewed preview')
     sub.add_parser('records')
@@ -353,6 +449,13 @@ def main(argv=None):
                 if args.action == 'preview':
                     with args.csv.open('rb') as source:
                         result = preview(conn, source.read(MAX_BYTES + 1), args.date_order)
+                elif args.action == 'repreview':
+                    result = repreview(conn, args.batch_id)
+                elif args.action == 'export':
+                    result = export_review(conn, args.batch_id)
+                    if args.format == 'html':
+                        print(review_html(result))
+                        return 0
                 elif args.action == 'show':
                     result = load_batch(conn, args.batch_id)
                 elif args.action == 'conflicts':

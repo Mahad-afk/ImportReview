@@ -16,3 +16,26 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python demo.py
       - run: python evaluate.py
+      - run: python scripts/container_smoke.py
+  container:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: docker build --tag importreview:${{ github.sha }} .
+      - name: Non-root offline CLI smoke
+        run: |
+          docker run --rm -i --read-only --network none --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,uid=10001,gid=10001,mode=0700 \
+            --entrypoint python importreview:${{ github.sha }} - --container < scripts/container_smoke.py
+      - name: Block critical image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: importreview:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
